@@ -225,6 +225,18 @@ func tryEmitAssign(stdout io.Writer, st *ast.AssignStmt) (bool, error) {
 		return false, nil
 	}
 
+	num, isNum := op.Rhs.(*ast.NumberExpr)
+	if isNum && num.Value == "1" {
+		if op.Operator == "+" {
+			emit(stdout, "++")
+			return true, nil
+		}
+		if op.Operator == "-" {
+			emit(stdout, "--")
+			return true, nil
+		}
+	}
+
 	switch op.Operator {
 	case "+", "-", "*", "/":
 		emit(stdout, " ", op.Operator, "= ")
