@@ -236,3 +236,22 @@ func convertExpr(stdout io.Writer, expr ast.Expr) error {
 	}
 	return nil
 }
+
+func detectExprType(expr ast.Expr) string {
+	switch expr.(type) {
+	case *ast.StringConcatOpExpr, *ast.StringExpr:
+		return "string"
+	case *ast.ArithmeticOpExpr, *ast.UnaryLenOpExpr, *ast.UnaryMinusOpExpr, *ast.NumberExpr:
+		return "int"
+	case *ast.UnaryNotOpExpr, *ast.FalseExpr, *ast.TrueExpr, *ast.RelationalOpExpr, *ast.LogicalOpExpr:
+		return "bool"
+	case *ast.NilExpr:
+	case *ast.TableExpr:
+	case *ast.FunctionExpr:
+	case *ast.IdentExpr:
+	case *ast.FuncCallExpr:
+	case *ast.AttrGetExpr:
+	case *ast.Comma3Expr:
+	}
+	return "any"
+}

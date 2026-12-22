@@ -167,7 +167,11 @@ func convertStmt(stdout io.Writer, stmt ast.Stmt) error {
 				emit(stdout, fixReserved(name), " any")
 			}
 		}
-		emit(stdout, ") any ")
+		emit(stdout, ") ")
+		rt := detectReturnType(st.Func.Stmts)
+		if rt != "" {
+			emit(stdout, rt, " ")
+		}
 		err = convertBlock(stdout, ex.Stmts)
 		if err != nil {
 			return err
@@ -193,6 +197,58 @@ func convertStmt(stdout io.Writer, stmt ast.Stmt) error {
 	}
 	emit(stdout, "\n")
 	return nil
+}
+
+func detectReturnType(stmts []ast.Stmt) string {
+	for _, stmt := range stmts {
+		switch st := stmt.(type) {
+		case *ast.ReturnStmt:
+			if len(st.Exprs) == 0 {
+				return ""
+			}
+			if len(st.Exprs) == 1 {
+				return detectExprType(st.Exprs[0])
+			}
+			return "any"
+		case *ast.DoBlockStmt:
+			rt := detectReturnType(st.Stmts)
+			if rt != "any" {
+				return rt
+			}
+		case *ast.GenericForStmt:
+			rt := detectReturnType(st.Stmts)
+			if rt != "any" {
+				return rt
+			}
+		case *ast.IfStmt:
+			rt := detectReturnType(st.Then)
+			if rt != "any" {
+				return rt
+			}
+			rt = detectReturnType(st.Else)
+			if rt != "any" {
+				return rt
+			}
+		case *ast.NumberForStmt:
+			rt := detectReturnType(st.Stmts)
+			if rt != "any" {
+				return rt
+			}
+
+		case *ast.RepeatStmt:
+			rt := detectReturnType(st.Stmts)
+			if rt != "any" {
+				return rt
+			}
+
+		case *ast.WhileStmt:
+			rt := detectReturnType(st.Stmts)
+			if rt != "any" {
+				return rt
+			}
+		}
+	}
+	return ""
 }
 
 var depth = 0
