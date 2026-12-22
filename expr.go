@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/yuin/gopher-lua/ast"
 )
@@ -19,8 +20,11 @@ func convertExpr(stdout io.Writer, expr ast.Expr) error {
 	case *ast.NumberExpr:
 		emit(stdout, ex.Value)
 	case *ast.StringExpr:
-		// TODO: escape
-		emit(stdout, `"`, ex.Value, `"`)
+		if strings.Contains(ex.Value, `"`) || strings.Contains(ex.Value, `\n`) {
+			emit(stdout, "`", ex.Value, "`")
+		} else {
+			emit(stdout, `"`, ex.Value, `"`)
+		}
 	case *ast.IdentExpr:
 		emit(stdout, fixReserved(ex.Value))
 	case *ast.AttrGetExpr:
