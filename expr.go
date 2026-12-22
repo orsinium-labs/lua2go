@@ -20,7 +20,7 @@ func convertExpr(stdout io.Writer, expr ast.Expr) error {
 	case *ast.NumberExpr:
 		emit(stdout, ex.Value)
 	case *ast.StringExpr:
-		if strings.Contains(ex.Value, `"`) || strings.Contains(ex.Value, `\n`) {
+		if strings.Contains(ex.Value, `"`) || strings.Contains(ex.Value, "\n") {
 			emit(stdout, "`", ex.Value, "`")
 		} else {
 			emit(stdout, `"`, ex.Value, `"`)
@@ -185,6 +185,9 @@ func convertExpr(stdout io.Writer, expr ast.Expr) error {
 			emit(stdout, "}")
 		}
 	case *ast.FuncCallExpr:
+		if depth == 0 {
+			emit(stdout, "var _ = ")
+		}
 		if ex.Func != nil {
 			err := convertExpr(stdout, ex.Func)
 			if err != nil {
@@ -228,7 +231,6 @@ func convertExpr(stdout io.Writer, expr ast.Expr) error {
 		if err != nil {
 			return err
 		}
-		emit(stdout, "\n")
 	default:
 		return fmt.Errorf("unsupported expression: %T", expr)
 	}

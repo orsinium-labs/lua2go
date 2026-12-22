@@ -15,6 +15,9 @@ func convertStmt(stdout io.Writer, stmt ast.Stmt) error {
 	}
 	switch st := stmt.(type) {
 	case *ast.AssignStmt:
+		if depth == 0 {
+			emit(stdout, "var ")
+		}
 		err := convertTuple(stdout, st.Lhs)
 		if err != nil {
 			return err
@@ -170,10 +173,14 @@ func convertStmt(stdout io.Writer, stmt ast.Stmt) error {
 			return err
 		}
 	case *ast.ReturnStmt:
-		emit(stdout, "return ")
-		err := convertTuple(stdout, st.Exprs)
-		if err != nil {
-			return err
+		if len(st.Exprs) == 0 {
+			emit(stdout, "return")
+		} else {
+			emit(stdout, "return ")
+			err := convertTuple(stdout, st.Exprs)
+			if err != nil {
+				return err
+			}
 		}
 	case *ast.BreakStmt:
 		emit(stdout, "break")
