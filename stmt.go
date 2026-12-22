@@ -22,10 +22,16 @@ func convertStmt(stdout io.Writer, stmt ast.Stmt) error {
 		if err != nil {
 			return err
 		}
-		emit(stdout, " = ")
-		err = convertTuple(stdout, st.Rhs)
+		emitted, err := tryEmitAssign(stdout, st)
 		if err != nil {
 			return err
+		}
+		if !emitted {
+			emit(stdout, " = ")
+			err = convertTuple(stdout, st.Rhs)
+			if err != nil {
+				return err
+			}
 		}
 	case *ast.LocalAssignStmt:
 		if len(st.Names) == len(st.Exprs) {
@@ -197,6 +203,35 @@ func convertStmt(stdout io.Writer, stmt ast.Stmt) error {
 	}
 	emit(stdout, "\n")
 	return nil
+}
+
+func tryEmitAssign(stdout io.Writer, st *ast.AssignStmt) (bool, error) {
+	if len(st.Lhs) != 1 || len(st.Rhs) != 1 {
+		return false, nil
+	}
+	id, ok := st.Lhs[0].(*ast.IdentExpr)
+	if !ok {
+		return false, nil
+	}
+	op, ok := st.Rhs[0].(*ast.ArithmeticOpExpr)
+	if !ok {
+		return false, nil
+	}
+	lhs, ok := op.Lhs.(*ast.IdentExpr)
+	if !ok {
+		return false, nil
+	}
+	if lhs.Value != id.Value {
+		return false, nil
+	}
+
+	switch op.Operator {
+	case "+", "-", "*", "/":
+		emit(stdout, " ", op.Operator, "= ")
+		err := convertExpr(stdout, op.Rhs)
+		return true, err
+	}
+	return false, nil
 }
 
 func detectReturnType(stmts []ast.Stmt) string {
