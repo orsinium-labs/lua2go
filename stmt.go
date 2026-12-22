@@ -105,9 +105,21 @@ func convertStmt(stdout io.Writer, stmt ast.Stmt) error {
 		}
 		if len(st.Else) != 0 {
 			emit(stdout, " else ")
-			err := convertBlock(stdout, st.Else)
-			if err != nil {
-				return err
+			isNestedIf := len(st.Else) == 1
+			if isNestedIf {
+				_, isNestedIf = st.Else[0].(*ast.IfStmt)
+			}
+			if isNestedIf {
+				sub := st.Else[0]
+				err := convertStmt(stdout, sub)
+				if err != nil {
+					return fmt.Errorf("convert %T on line %d: %v", sub, sub.Line(), err)
+				}
+			} else {
+				err := convertBlock(stdout, st.Else)
+				if err != nil {
+					return err
+				}
 			}
 		}
 	case *ast.NumberForStmt:
